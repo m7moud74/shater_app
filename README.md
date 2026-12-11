@@ -43,7 +43,8 @@ existing Shater API.
   (name, birthdate, avatar picker, starting point) and a confirmation screen.
 - Account summary cards, consent status and the three-children limit.
 - Session persistence in the platform keychain / keystore, with a single-flight
-  refresh-token retry on `401`.
+  refresh-token retry on `401`, and logout from the sidebar or the Settings page
+  (with a confirmation step that also revokes the refresh token).
 - Friendly error mapping for the backend's ProblemDetails responses.
 
 ## Requirements

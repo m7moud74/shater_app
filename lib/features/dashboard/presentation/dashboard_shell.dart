@@ -121,6 +121,33 @@ class UserChip extends StatelessWidget {
   }
 }
 
+/// Asks the parent to confirm, then clears the session and returns to login.
+Future<void> confirmLogout(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Log out?'),
+      content: const Text(
+        'You will need to sign in again to manage your children.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Log out'),
+        ),
+      ],
+    ),
+  );
+
+  if (confirmed != true || !context.mounted) return;
+  await context.read<AuthController>().logout();
+  if (context.mounted) context.go('/login');
+}
+
 String userInitials(String? email) {
   if (email == null || email.trim().isEmpty) return 'S';
   final local = email.split('@').first;
@@ -215,6 +242,10 @@ class _Sidebar extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 4),
                     child: _NavTile(item: item, selected: item.tab == current),
                   ),
+                const SizedBox(height: 12),
+                Divider(color: Colors.white.withValues(alpha: 0.12), height: 1),
+                const SizedBox(height: 12),
+                _LogoutTile(onTap: () => confirmLogout(context)),
               ],
             ),
           ),
@@ -294,6 +325,45 @@ class _NavItem {
   final String route;
 }
 
+class _LogoutTile extends StatelessWidget {
+  const _LogoutTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
+            children: [
+              Icon(
+                Icons.logout_rounded,
+                size: 19,
+                color: Colors.white.withValues(alpha: 0.78),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Log out',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.78),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _NavTile extends StatelessWidget {
   const _NavTile({required this.item, required this.selected});
 
@@ -332,14 +402,18 @@ class _NavTile extends StatelessWidget {
                     : Colors.white.withValues(alpha: 0.78),
               ),
               const SizedBox(width: 12),
-              Text(
-                item.label,
-                style: TextStyle(
-                  color: selected
-                      ? AppColors.white
-                      : Colors.white.withValues(alpha: 0.78),
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              Expanded(
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: selected
+                        ? AppColors.white
+                        : Colors.white.withValues(alpha: 0.78),
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
               ),
             ],

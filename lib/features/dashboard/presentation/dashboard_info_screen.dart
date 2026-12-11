@@ -12,12 +12,14 @@ class DashboardInfoScreen extends StatelessWidget {
     required this.title,
     required this.body,
     this.icon = Icons.insights_rounded,
+    this.showLogout = false,
   });
 
   final DashboardTab tab;
   final String title;
   final String body;
   final IconData icon;
+  final bool showLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +82,52 @@ class DashboardInfoScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (showLogout) ...[
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.borderSoft),
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Session',
+                              style: TextStyle(
+                                color: AppColors.navy,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Sign out of this device. Your child profiles stay '
+                              'saved on the Shater servers.',
+                              style: TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      OutlinedButton.icon(
+                        onPressed: () => confirmLogout(context),
+                        icon: const Icon(Icons.logout_rounded, size: 17),
+                        label: const Text('Log out'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),

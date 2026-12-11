@@ -141,6 +141,7 @@ GoRouter buildRouter(AuthController auth) {
           tab: DashboardTab.settings,
           title: 'Settings',
           icon: Icons.settings_outlined,
+          showLogout: true,
           body:
               'Account settings are limited to the parent email and the child '
               'profiles. Password changes are handled through the reset-password '
