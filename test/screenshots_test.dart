@@ -49,6 +49,15 @@ void main() {
     await _capture(tester, const LoginScreen(), 'login');
   });
 
+  testWidgets('login mobile screenshot', (tester) async {
+    await _capture(
+      tester,
+      const LoginScreen(),
+      'login-mobile',
+      size: const Size(390, 844),
+    );
+  });
+
   testWidgets('signup screenshot', (tester) async {
     await _capture(tester, const SignupScreen(), 'signup');
   });
@@ -120,6 +129,74 @@ void main() {
       const ChildCreatedScreen(name: 'Malak'),
       'child-created',
       size: const Size(1280, 900),
+    );
+  });
+
+  testWidgets('dashboard mobile screenshot', (tester) async {
+    final api = ApiClient(baseUrl: 'http://localhost');
+    final auth = _DemoAuthController(api, AuthRepository(api), TokenStore());
+    final parent = ParentController(_DemoParentRepository());
+    addTearDown(auth.dispose);
+    addTearDown(parent.dispose);
+
+    await _capture(
+      tester,
+      const DashboardScreen(),
+      'dashboard-mobile',
+      providers: [
+        ChangeNotifierProvider<AuthController>.value(value: auth),
+        ChangeNotifierProvider<ParentController>.value(value: parent),
+      ],
+      size: const Size(390, 844),
+      settle: true,
+    );
+  });
+
+  testWidgets('dashboard mobile menu screenshot', (tester) async {
+    final api = ApiClient(baseUrl: 'http://localhost');
+    final auth = _DemoAuthController(api, AuthRepository(api), TokenStore());
+    final parent = ParentController(_DemoParentRepository());
+    addTearDown(auth.dispose);
+    addTearDown(parent.dispose);
+
+    await _capture(
+      tester,
+      const DashboardScreen(),
+      'dashboard-mobile-menu',
+      providers: [
+        ChangeNotifierProvider<AuthController>.value(value: auth),
+        ChangeNotifierProvider<ParentController>.value(value: parent),
+      ],
+      size: const Size(390, 844),
+      settle: true,
+      interact: (tester) async {
+        await tester.dragFrom(const Offset(0, 420), const Offset(300, 0));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('create child mobile screenshot', (tester) async {
+    final parent = ParentController(_DemoParentRepository());
+    addTearDown(parent.dispose);
+
+    await _capture(
+      tester,
+      const CreateChildScreen(),
+      'create-child-mobile',
+      providers: [
+        ChangeNotifierProvider<ParentController>.value(value: parent),
+      ],
+      size: const Size(390, 844),
+    );
+  });
+
+  testWidgets('child created mobile screenshot', (tester) async {
+    await _capture(
+      tester,
+      const ChildCreatedScreen(name: 'Malak'),
+      'child-created-mobile',
+      size: const Size(390, 844),
     );
   });
 }
@@ -236,6 +313,7 @@ Future<void> _capture(
   Size size = const Size(1440, 900),
   List<ChangeNotifierProvider<ChangeNotifier>> providers = const [],
   bool settle = false,
+  Future<void> Function(WidgetTester tester)? interact,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -261,6 +339,10 @@ Future<void> _capture(
   } else {
     // Let the typewriter intro finish typing before capturing.
     await tester.pump(const Duration(seconds: 3));
+  }
+
+  if (interact != null) {
+    await interact(tester);
   }
 
   await expectLater(

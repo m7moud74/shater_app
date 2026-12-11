@@ -28,6 +28,18 @@ existing Shater API.
 | --- | --- |
 | ![Create child profile](docs/screenshots/create-child.png) | ![Profile ready](docs/screenshots/child-created.png) |
 
+| Dashboard (mobile) | Sidebar menu (mobile) |
+| --- | --- |
+| ![Dashboard on a phone](docs/screenshots/dashboard-mobile.png) | ![Sidebar menu open](docs/screenshots/dashboard-mobile-menu.png) |
+
+| Create child (mobile) | Profile ready (mobile) |
+| --- | --- |
+| ![Create child on a phone](docs/screenshots/create-child-mobile.png) | ![Profile ready on a phone](docs/screenshots/child-created-mobile.png) |
+
+| Login (mobile) | Home (mobile) |
+| --- | --- |
+| ![Login on a phone](docs/screenshots/login-mobile.png) | ![Home on a phone](docs/screenshots/home-mobile.png) |
+
 ## What is implemented
 
 - Marketing home page (hero, why Shater, how it works, CTA, footer) with
