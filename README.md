@@ -24,6 +24,10 @@ existing Shater API.
 | --- | --- |
 | ![Parental consent](docs/screenshots/parental-consent.png) | ![Parent dashboard](docs/screenshots/dashboard.png) |
 
+| Create child profile | Profile ready |
+| --- | --- |
+| ![Create child profile](docs/screenshots/create-child.png) | ![Profile ready](docs/screenshots/child-created.png) |
+
 ## What is implemented
 
 - Marketing home page (hero, why Shater, how it works, CTA, footer) with
@@ -33,8 +37,11 @@ existing Shater API.
   full reset link or a bare token and shows a live password-strength meter.
 - Parental consent driven by `GET /api/parent/approval-content` and submitted to
   `POST /api/parent/approval` (`approved` / `rejected`).
-- Parent dashboard with account summary cards, consent status, child profiles
-  from `/api/parent/children`, add/edit child and the three-children limit.
+- Sidebar parent dashboard (Overview, My Children, Learning Progress,
+  Subscription, Settings, Help) with progress/summary/activity cards.
+- Child profiles from `/api/parent/children` with a dedicated create/edit page
+  (name, birthdate, avatar picker, starting point) and a confirmation screen.
+- Account summary cards, consent status and the three-children limit.
 - Session persistence in the platform keychain / keystore, with a single-flight
   refresh-token retry on `401`.
 - Friendly error mapping for the backend's ProblemDetails responses.
@@ -103,6 +110,11 @@ lib/
   sent.
 - Google sign-in is not offered by the backend, so the button shows a "coming
   soon" notice instead of failing silently.
+- The children API stores only a nickname and a birthdate. The avatar picker and
+  starting-point choice are visual for now; PIN/username protection will be
+  added together with the kids app once the API supports it.
+- Progress, weekly summary and achievement cards are wired to the dashboard
+  layout but stay at zero until the learning endpoints exist.
 
 ## Store assets
 

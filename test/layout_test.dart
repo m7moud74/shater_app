@@ -134,6 +134,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Adam'), findsOneWidget);
-    expect(find.text('Parent dashboard'), findsOneWidget);
+    expect(find.text('My Children'), findsWidgets);
   });
 }

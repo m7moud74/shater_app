@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +14,8 @@ import 'package:shater_app/features/auth/presentation/reset_password_screen.dart
 import 'package:shater_app/features/auth/presentation/signup_screen.dart';
 import 'package:shater_app/features/auth/state/auth_controller.dart';
 import 'package:shater_app/features/consent/presentation/parental_consent_screen.dart';
+import 'package:shater_app/features/dashboard/presentation/child_created_screen.dart';
+import 'package:shater_app/features/dashboard/presentation/create_child_screen.dart';
 import 'package:shater_app/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:shater_app/features/home/presentation/home_screen.dart';
 import 'package:shater_app/features/parent/data/parent_repository.dart';
@@ -81,11 +82,7 @@ void main() {
 
   testWidgets('dashboard screenshot', (tester) async {
     final api = ApiClient(baseUrl: 'http://localhost');
-    final auth = _DemoAuthController(
-      api,
-      AuthRepository(api),
-      TokenStore(),
-    );
+    final auth = _DemoAuthController(api, AuthRepository(api), TokenStore());
     final parent = ParentController(_DemoParentRepository());
     addTearDown(auth.dispose);
     addTearDown(parent.dispose);
@@ -99,6 +96,30 @@ void main() {
         ChangeNotifierProvider<ParentController>.value(value: parent),
       ],
       settle: true,
+    );
+  });
+
+  testWidgets('create child screenshot', (tester) async {
+    final parent = ParentController(_DemoParentRepository());
+    addTearDown(parent.dispose);
+
+    await _capture(
+      tester,
+      const CreateChildScreen(),
+      'create-child',
+      providers: [
+        ChangeNotifierProvider<ParentController>.value(value: parent),
+      ],
+      size: const Size(1280, 1100),
+    );
+  });
+
+  testWidgets('child created screenshot', (tester) async {
+    await _capture(
+      tester,
+      const ChildCreatedScreen(name: 'Malak'),
+      'child-created',
+      size: const Size(1280, 900),
     );
   });
 }
@@ -165,9 +186,8 @@ class _DemoParentRepository extends ParentRepository {
 Future<void> _loadBrandFonts() async {
   final loader = FontLoader('IBM Plex Sans');
   for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold', 'Italic']) {
-    final bytes = File(
-      'assets/fonts/IBMPlexSans-$weight.ttf',
-    ).readAsBytesSync();
+    final bytes = File('assets/fonts/IBMPlexSans-$weight.ttf')
+        .readAsBytesSync();
     loader.addFont(
       Future<ByteData>.value(ByteData.sublistView(Uint8List.fromList(bytes))),
     );
@@ -204,9 +224,7 @@ Future<void> _loadMaterialIcons() async {
 
   final loader = FontLoader('MaterialIcons')
     ..addFont(
-      Future<ByteData>.value(
-        ByteData.sublistView(font.readAsBytesSync()),
-      ),
+      Future<ByteData>.value(ByteData.sublistView(font.readAsBytesSync())),
     );
   await loader.load();
 }
@@ -230,9 +248,7 @@ Future<void> _capture(
   );
 
   await tester.pumpWidget(
-    providers.isEmpty
-        ? app
-        : MultiProvider(providers: providers, child: app),
+    providers.isEmpty ? app : MultiProvider(providers: providers, child: app),
   );
 
   // Let the real image decoders run before capturing the frame.

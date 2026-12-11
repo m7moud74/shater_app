@@ -1,4 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -7,9 +9,15 @@ import '../features/auth/presentation/signup_screen.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
 import '../features/auth/state/auth_controller.dart';
 import '../features/consent/presentation/parental_consent_screen.dart';
+import '../features/dashboard/presentation/child_created_screen.dart';
+import '../features/dashboard/presentation/create_child_screen.dart';
+import '../features/dashboard/presentation/dashboard_info_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/dashboard/presentation/dashboard_shell.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/home/presentation/info_screen.dart';
+import '../features/parent/domain/parent_models.dart';
+import '../features/parent/state/parent_controller.dart';
 
 GoRouter buildRouter(AuthController auth) {
   return GoRouter(
@@ -19,7 +27,7 @@ GoRouter buildRouter(AuthController auth) {
       final location = state.matchedLocation;
       final loggedIn = auth.isAuthenticated;
       final isProtected =
-          location == '/dashboard' || location == '/parental-consent';
+          location.startsWith('/dashboard') || location == '/parental-consent';
 
       if (isProtected && !loggedIn) return '/login';
       if (loggedIn && (location == '/login' || location == '/signup')) {
@@ -61,6 +69,84 @@ GoRouter buildRouter(AuthController auth) {
       GoRoute(
         path: '/dashboard',
         builder: (context, state) => const DashboardScreen(),
+      ),
+      GoRoute(
+        path: '/dashboard/children',
+        builder: (context, state) =>
+            const DashboardScreen(tab: DashboardTab.children),
+      ),
+      GoRoute(
+        path: '/dashboard/children/new',
+        builder: (context, state) => const CreateChildScreen(),
+      ),
+      GoRoute(
+        path: '/dashboard/children/created',
+        builder: (context, state) => ChildCreatedScreen(
+          name: state.uri.queryParameters['name'] ?? 'Your child',
+        ),
+      ),
+      GoRoute(
+        path: '/dashboard/children/:childId/edit',
+        redirect: (context, state) {
+          if (state.extra is ChildProfile) return null;
+          final childId = state.pathParameters['childId'];
+          final children = context.read<ParentController>().children;
+          for (final child in children) {
+            if (child.id == childId) return null;
+          }
+          return '/dashboard';
+        },
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is ChildProfile) {
+            return CreateChildScreen(initial: extra);
+          }
+          final childId = state.pathParameters['childId'];
+          final children = context.read<ParentController>().children;
+          for (final child in children) {
+            if (child.id == childId) {
+              return CreateChildScreen(initial: child);
+            }
+          }
+          return const CreateChildScreen();
+        },
+      ),
+      GoRoute(
+        path: '/dashboard/learning',
+        builder: (context, state) => const DashboardInfoScreen(
+          tab: DashboardTab.learning,
+          title: 'Learning Progress',
+          icon: Icons.insights_rounded,
+          body:
+              'Detailed progress charts, lesson history and weekly reports '
+              'will appear here as soon as the learning app is connected. Your '
+              'child profiles are already saved safely on the Shater servers.',
+        ),
+      ),
+      GoRoute(
+        path: '/dashboard/subscription',
+        builder: (context, state) => const DashboardInfoScreen(
+          tab: DashboardTab.subscription,
+          title: 'Subscription',
+          icon: Icons.workspace_premium_outlined,
+          body:
+              'You are on the Free Plan. Every parent account can create up to '
+              'three child profiles and review the parental consent document. '
+              'Paid learning plans are not available yet.',
+        ),
+      ),
+      GoRoute(
+        path: '/dashboard/settings',
+        builder: (context, state) => const DashboardInfoScreen(
+          tab: DashboardTab.settings,
+          title: 'Settings',
+          icon: Icons.settings_outlined,
+          body:
+              'Account settings are limited to the parent email and the child '
+              'profiles. Password changes are handled through the reset-password '
+              'flow, and data export or deletion is available through parent '
+              'support.',
+        ),
       ),
       GoRoute(
         path: '/privacy-policy',
