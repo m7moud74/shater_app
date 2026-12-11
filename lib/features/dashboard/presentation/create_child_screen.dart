@@ -163,6 +163,15 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const Text(
+                      '1. Basic information',
+                      style: TextStyle(
+                        color: AppColors.navy,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     const _FieldLabel("Child's name"),
                     TextFormField(
                       controller: _nickname,
