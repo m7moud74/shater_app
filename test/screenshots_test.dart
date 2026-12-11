@@ -110,7 +110,7 @@ void main() {
       providers: [
         ChangeNotifierProvider<ParentController>.value(value: parent),
       ],
-      size: const Size(1280, 1100),
+      size: const Size(1280, 940),
     );
   });
 
