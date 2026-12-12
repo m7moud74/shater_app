@@ -116,6 +116,12 @@ lib/
   main.dart      dependency wiring
 ```
 
+## Study guide
+
+See [STUDY_GUIDE.md](STUDY_GUIDE.md) for end-to-end flow diagrams covering the
+boot sequence, the auth state machine, the single-flight 401 refresh, routing
+guards and the parent/children data flow.
+
 ## API notes
 
 - The backend does not expose a resend-verification endpoint yet. The verify
