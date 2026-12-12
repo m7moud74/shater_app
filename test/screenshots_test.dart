@@ -2,17 +2,19 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:shater_app/core/network/api_client.dart';
 import 'package:shater_app/core/storage/token_store.dart';
 import 'package:shater_app/core/theme/app_theme.dart';
 import 'package:shater_app/features/auth/data/auth_repository.dart';
+import 'package:shater_app/features/auth/domain/auth_tokens.dart';
 import 'package:shater_app/features/auth/presentation/forgot_password_screen.dart';
 import 'package:shater_app/features/auth/presentation/login_screen.dart';
 import 'package:shater_app/features/auth/presentation/reset_password_screen.dart';
 import 'package:shater_app/features/auth/presentation/signup_screen.dart';
-import 'package:shater_app/features/auth/state/auth_controller.dart';
+import 'package:shater_app/features/auth/state/auth_bloc.dart';
+import 'package:shater_app/features/auth/state/auth_state.dart';
 import 'package:shater_app/features/consent/presentation/parental_consent_screen.dart';
 import 'package:shater_app/features/dashboard/presentation/child_created_screen.dart';
 import 'package:shater_app/features/dashboard/presentation/create_child_screen.dart';
@@ -20,7 +22,7 @@ import 'package:shater_app/features/dashboard/presentation/dashboard_screen.dart
 import 'package:shater_app/features/home/presentation/home_screen.dart';
 import 'package:shater_app/features/parent/data/parent_repository.dart';
 import 'package:shater_app/features/parent/domain/parent_models.dart';
-import 'package:shater_app/features/parent/state/parent_controller.dart';
+import 'package:shater_app/features/parent/state/parent_bloc.dart';
 
 /// Regenerates the README screenshots:
 ///
@@ -75,50 +77,46 @@ void main() {
   });
 
   testWidgets('parental consent screenshot', (tester) async {
-    final parent = ParentController(_DemoParentRepository());
-    addTearDown(parent.dispose);
+    final parent = ParentBloc(_DemoParentRepository());
+    addTearDown(parent.close);
 
     await _capture(
       tester,
       const ParentalConsentScreen(),
       'parental-consent',
-      providers: [
-        ChangeNotifierProvider<ParentController>.value(value: parent),
-      ],
+      providers: [BlocProvider<ParentBloc>.value(value: parent)],
       settle: true,
     );
   });
 
   testWidgets('dashboard screenshot', (tester) async {
     final api = ApiClient(baseUrl: 'http://localhost');
-    final auth = _DemoAuthController(api, AuthRepository(api), TokenStore());
-    final parent = ParentController(_DemoParentRepository());
-    addTearDown(auth.dispose);
-    addTearDown(parent.dispose);
+    final auth = _demoAuth(api);
+    final parent = ParentBloc(_DemoParentRepository());
+    addTearDown(auth.close);
+    addTearDown(parent.close);
 
     await _capture(
       tester,
       const DashboardScreen(),
       'dashboard',
       providers: [
-        ChangeNotifierProvider<AuthController>.value(value: auth),
-        ChangeNotifierProvider<ParentController>.value(value: parent),
+        BlocProvider<AuthBloc>.value(value: auth),
+        BlocProvider<ParentBloc>.value(value: parent),
       ],
       settle: true,
     );
   });
 
   testWidgets('create child screenshot', (tester) async {
-    final parent = ParentController(_DemoParentRepository());
-    addTearDown(parent.dispose);
+    final parent = ParentBloc(_DemoParentRepository());
+    addTearDown(parent.close);
 
     await _capture(
       tester,
-      const CreateChildScreen(),
+      CreateChildScreen(today: DateTime(2026, 12, 11)),
       'create-child',
-      providers: [
-        ChangeNotifierProvider<ParentController>.value(value: parent),
-      ],
+      providers: [BlocProvider<ParentBloc>.value(value: parent)],
       size: const Size(1280, 940),
     );
   });
@@ -134,18 +132,18 @@ void main() {
 
   testWidgets('dashboard mobile screenshot', (tester) async {
     final api = ApiClient(baseUrl: 'http://localhost');
-    final auth = _DemoAuthController(api, AuthRepository(api), TokenStore());
-    final parent = ParentController(_DemoParentRepository());
-    addTearDown(auth.dispose);
-    addTearDown(parent.dispose);
+    final auth = _demoAuth(api);
+    final parent = ParentBloc(_DemoParentRepository());
+    addTearDown(auth.close);
+    addTearDown(parent.close);
 
     await _capture(
       tester,
       const DashboardScreen(),
       'dashboard-mobile',
       providers: [
-        ChangeNotifierProvider<AuthController>.value(value: auth),
-        ChangeNotifierProvider<ParentController>.value(value: parent),
+        BlocProvider<AuthBloc>.value(value: auth),
+        BlocProvider<ParentBloc>.value(value: parent),
       ],
       size: const Size(390, 844),
       settle: true,
@@ -154,18 +152,18 @@ void main() {
 
   testWidgets('dashboard mobile menu screenshot', (tester) async {
     final api = ApiClient(baseUrl: 'http://localhost');
-    final auth = _DemoAuthController(api, AuthRepository(api), TokenStore());
-    final parent = ParentController(_DemoParentRepository());
-    addTearDown(auth.dispose);
-    addTearDown(parent.dispose);
+    final auth = _demoAuth(api);
+    final parent = ParentBloc(_DemoParentRepository());
+    addTearDown(auth.close);
+    addTearDown(parent.close);
 
     await _capture(
       tester,
       const DashboardScreen(),
       'dashboard-mobile-menu',
       providers: [
-        ChangeNotifierProvider<AuthController>.value(value: auth),
-        ChangeNotifierProvider<ParentController>.value(value: parent),
+        BlocProvider<AuthBloc>.value(value: auth),
+        BlocProvider<ParentBloc>.value(value: parent),
       ],
       size: const Size(390, 844),
       settle: true,
@@ -177,16 +175,14 @@ void main() {
   });
 
   testWidgets('create child mobile screenshot', (tester) async {
-    final parent = ParentController(_DemoParentRepository());
-    addTearDown(parent.dispose);
+    final parent = ParentBloc(_DemoParentRepository());
+    addTearDown(parent.close);
 
     await _capture(
       tester,
-      const CreateChildScreen(),
+      CreateChildScreen(today: DateTime(2026, 12, 11)),
       'create-child-mobile',
-      providers: [
-        ChangeNotifierProvider<ParentController>.value(value: parent),
-      ],
+      providers: [BlocProvider<ParentBloc>.value(value: parent)],
       size: const Size(390, 844),
     );
   });
@@ -201,11 +197,21 @@ void main() {
   });
 }
 
-class _DemoAuthController extends AuthController {
-  _DemoAuthController(super.api, super.repository, super.store);
-
-  @override
-  String? get email => 'parent@example.com';
+AuthBloc _demoAuth(ApiClient api) {
+  return AuthBloc(
+    api,
+    AuthRepository(api),
+    TokenStore(),
+    initialState: AuthState.authenticated(
+      tokens: AuthTokens(
+        accessToken: 'demo-access-token',
+        refreshToken: 'demo-refresh-token',
+        accessTokenExpiresAt: DateTime(2100),
+        refreshTokenExpiresAt: DateTime(2100),
+      ),
+      email: 'parent@example.com',
+    ),
+  );
 }
 
 class _DemoParentRepository extends ParentRepository {
@@ -311,7 +317,7 @@ Future<void> _capture(
   Widget screen,
   String name, {
   Size size = const Size(1440, 900),
-  List<ChangeNotifierProvider<ChangeNotifier>> providers = const [],
+  List<BlocProvider<dynamic>> providers = const [],
   bool settle = false,
   Future<void> Function(WidgetTester tester)? interact,
 }) async {
@@ -326,7 +332,9 @@ Future<void> _capture(
   );
 
   await tester.pumpWidget(
-    providers.isEmpty ? app : MultiProvider(providers: providers, child: app),
+    providers.isEmpty
+        ? app
+        : MultiBlocProvider(providers: providers, child: app),
   );
 
   // Let the real image decoders run before capturing the frame.

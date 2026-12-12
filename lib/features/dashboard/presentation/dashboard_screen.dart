@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/feedback.dart';
-import '../../auth/state/auth_controller.dart';
+import '../../auth/state/auth_bloc.dart';
+import '../../auth/state/auth_state.dart';
 import '../../parent/domain/parent_models.dart';
-import '../../parent/state/parent_controller.dart';
+import '../../parent/state/parent_bloc.dart';
+import '../../parent/state/parent_state.dart';
 import '../widgets/child_avatar.dart';
 import 'dashboard_shell.dart';
 
@@ -26,7 +28,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ParentController>().load();
+      context.read<ParentBloc>().load();
     });
   }
 
@@ -36,86 +38,100 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthController>();
-    final parent = context.watch<ParentController>();
-    final children = parent.children;
+    return BlocBuilder<AuthBloc, AuthState>(
+      buildWhen: (previous, current) => previous.email != current.email,
+      builder: (context, auth) {
+        return BlocBuilder<ParentBloc, ParentState>(
+          builder: (context, parent) {
+            final children = parent.children;
 
-    return DashboardShell(
-      current: widget.tab,
-      child: RefreshIndicator(
-        onRefresh: () => context.read<ParentController>().load(),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final contentWidth = constraints.maxWidth > 1180
-                ? 1120.0
-                : constraints.maxWidth;
+            return DashboardShell(
+              current: widget.tab,
+              child: RefreshIndicator(
+                onRefresh: () => context.read<ParentBloc>().load(),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final contentWidth = constraints.maxWidth > 1180
+                        ? 1120.0
+                        : constraints.maxWidth;
 
-            return Center(
-              child: SizedBox(
-                width: contentWidth,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 30, 24, 48),
-                  children: [
-                    _TopBar(email: auth.email, onNotifications: _notifications),
-                    const SizedBox(height: 30),
-                    _ChildrenSection(
-                      children: children,
-                      loading: parent.loading,
-                      canAdd: children.length < AppConfig.maxChildrenPerParent,
-                      onAdd: () => context.push('/dashboard/children/new'),
-                      onEdit: (child) =>
-                          context.push('/dashboard/children/${child.id}/edit'),
-                      onRetry: () => context.read<ParentController>().load(),
-                    ),
-                    const SizedBox(height: 26),
-                    _TwoColumn(
-                      left: _LearningProgressCard(
-                        hasChildren: children.isNotEmpty,
-                      ),
-                      right: _WeeklySummaryCard(
-                        hasChildren: children.isNotEmpty,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    _TwoColumn(
-                      left: const _ActivityCard(
-                        title: 'Recent Activity',
-                        badge: 'No Events',
-                        icon: Icons.history_rounded,
-                        message: 'No Learning Activity',
-                        detail:
-                            'Once your child completes a lesson, solves a '
-                            'puzzle, or unlocks a badge, a live timeline will '
-                            'appear here.',
-                      ),
-                      right: const _ActivityCard(
-                        title: 'Achievement & Rewards',
-                        badge: '0 Total XP',
-                        icon: Icons.emoji_events_outlined,
-                        message: 'No Learning Activity',
-                        detail:
-                            'Once your child completes a lesson, solves a '
-                            'puzzle, or unlocks a badge, a live timeline will '
-                            'appear here.',
-                      ),
-                    ),
-                    if (parent.error != null) ...[
-                      const SizedBox(height: 18),
-                      Text(
-                        parent.error!,
-                        style: const TextStyle(
-                          color: AppColors.danger,
-                          fontSize: 12.5,
+                    return Center(
+                      child: SizedBox(
+                        width: contentWidth,
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(24, 30, 24, 48),
+                          children: [
+                            _TopBar(
+                              email: auth.email,
+                              onNotifications: _notifications,
+                            ),
+                            const SizedBox(height: 30),
+                            _ChildrenSection(
+                              children: children,
+                              loading: parent.loading,
+                              canAdd:
+                                  children.length <
+                                  AppConfig.maxChildrenPerParent,
+                              onAdd: () =>
+                                  context.push('/dashboard/children/new'),
+                              onEdit: (child) => context.push(
+                                '/dashboard/children/${child.id}/edit',
+                              ),
+                              onRetry: () => context.read<ParentBloc>().load(),
+                            ),
+                            const SizedBox(height: 26),
+                            _TwoColumn(
+                              left: _LearningProgressCard(
+                                hasChildren: children.isNotEmpty,
+                              ),
+                              right: _WeeklySummaryCard(
+                                hasChildren: children.isNotEmpty,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            _TwoColumn(
+                              left: const _ActivityCard(
+                                title: 'Recent Activity',
+                                badge: 'No Events',
+                                icon: Icons.history_rounded,
+                                message: 'No Learning Activity',
+                                detail:
+                                    'Once your child completes a lesson, solves a '
+                                    'puzzle, or unlocks a badge, a live timeline will '
+                                    'appear here.',
+                              ),
+                              right: const _ActivityCard(
+                                title: 'Achievement & Rewards',
+                                badge: '0 Total XP',
+                                icon: Icons.emoji_events_outlined,
+                                message: 'No Learning Activity',
+                                detail:
+                                    'Once your child completes a lesson, solves a '
+                                    'puzzle, or unlocks a badge, a live timeline will '
+                                    'appear here.',
+                              ),
+                            ),
+                            if (parent.error != null) ...[
+                              const SizedBox(height: 18),
+                              Text(
+                                parent.error!,
+                                style: const TextStyle(
+                                  color: AppColors.danger,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                    ],
-                  ],
+                    );
+                  },
                 ),
               ),
             );
           },
-        ),
-      ),
+        );
+      },
     );
   }
 }

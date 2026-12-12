@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'app.dart';
 import 'core/config/app_config.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/token_store.dart';
 import 'features/auth/data/auth_repository.dart';
-import 'features/auth/state/auth_controller.dart';
+import 'features/auth/state/auth_bloc.dart';
 import 'features/parent/data/parent_repository.dart';
-import 'features/parent/state/parent_controller.dart';
+import 'features/parent/state/parent_bloc.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,21 +16,18 @@ Future<void> main() async {
   final tokenStore = TokenStore();
   final apiClient = ApiClient(baseUrl: AppConfig.apiBaseUrl);
   final authRepository = AuthRepository(apiClient);
-  final authController = AuthController(apiClient, authRepository, tokenStore);
-  final parentController = ParentController(ParentRepository(apiClient));
+  final authBloc = AuthBloc(apiClient, authRepository, tokenStore);
+  final parentBloc = ParentBloc(ParentRepository(apiClient));
 
-  await authController.initialize();
+  await authBloc.initialize();
 
   runApp(
-    MultiProvider(
+    MultiBlocProvider(
       providers: [
-        Provider<ApiClient>.value(value: apiClient),
-        Provider<TokenStore>.value(value: tokenStore),
-        Provider<AuthRepository>.value(value: authRepository),
-        ChangeNotifierProvider<AuthController>.value(value: authController),
-        ChangeNotifierProvider<ParentController>.value(value: parentController),
+        BlocProvider<AuthBloc>.value(value: authBloc),
+        BlocProvider<ParentBloc>.value(value: parentBloc),
       ],
-      child: ShaterApp(auth: authController),
+      child: ShaterApp(auth: authBloc),
     ),
   );
 }

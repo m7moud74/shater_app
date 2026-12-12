@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:shater_app/core/network/api_client.dart';
 import 'package:shater_app/core/storage/token_store.dart';
 import 'package:shater_app/features/auth/data/auth_repository.dart';
 import 'package:shater_app/features/auth/presentation/login_screen.dart';
 import 'package:shater_app/features/auth/presentation/signup_screen.dart';
-import 'package:shater_app/features/auth/state/auth_controller.dart';
+import 'package:shater_app/features/auth/state/auth_bloc.dart';
 import 'package:shater_app/features/consent/presentation/parental_consent_screen.dart';
 import 'package:shater_app/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:shater_app/features/home/presentation/home_screen.dart';
 import 'package:shater_app/features/parent/data/parent_repository.dart';
 import 'package:shater_app/features/parent/domain/parent_models.dart';
-import 'package:shater_app/features/parent/state/parent_controller.dart';
+import 'package:shater_app/features/parent/state/parent_bloc.dart';
 
 class _FakeParentRepository extends ParentRepository {
   _FakeParentRepository() : super(ApiClient(baseUrl: 'http://localhost'));
@@ -43,7 +43,7 @@ Future<void> _pump(
   WidgetTester tester,
   Widget child, {
   Size size = const Size(1440, 900),
-  List<ChangeNotifierProvider<ChangeNotifier>> providers = const [],
+  List<BlocProvider<dynamic>> providers = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -52,7 +52,9 @@ Future<void> _pump(
   final app = MaterialApp(theme: ThemeData(useMaterial3: true), home: child);
 
   await tester.pumpWidget(
-    providers.isEmpty ? app : MultiProvider(providers: providers, child: app),
+    providers.isEmpty
+        ? app
+        : MultiBlocProvider(providers: providers, child: app),
   );
   await tester.pump();
 }
@@ -94,15 +96,13 @@ void main() {
   testWidgets('consent renders the server document and gates the button', (
     tester,
   ) async {
-    final parent = ParentController(_FakeParentRepository());
-    addTearDown(parent.dispose);
+    final parent = ParentBloc(_FakeParentRepository());
+    addTearDown(parent.close);
 
     await _pump(
       tester,
       const ParentalConsentScreen(),
-      providers: [
-        ChangeNotifierProvider<ParentController>.value(value: parent),
-      ],
+      providers: [BlocProvider<ParentBloc>.value(value: parent)],
     );
     await tester.pumpAndSettle();
 
@@ -117,18 +117,18 @@ void main() {
 
   testWidgets('dashboard renders children from the parent API', (tester) async {
     final api = ApiClient(baseUrl: 'http://localhost');
-    final auth = AuthController(api, AuthRepository(api), TokenStore());
-    final parent = ParentController(_FakeParentRepository());
+    final auth = AuthBloc(api, AuthRepository(api), TokenStore());
+    final parent = ParentBloc(_FakeParentRepository());
 
-    addTearDown(auth.dispose);
-    addTearDown(parent.dispose);
+    addTearDown(auth.close);
+    addTearDown(parent.close);
 
     await _pump(
       tester,
       const DashboardScreen(),
       providers: [
-        ChangeNotifierProvider<AuthController>.value(value: auth),
-        ChangeNotifierProvider<ParentController>.value(value: parent),
+        BlocProvider<AuthBloc>.value(value: auth),
+        BlocProvider<ParentBloc>.value(value: parent),
       ],
     );
     await tester.pumpAndSettle();

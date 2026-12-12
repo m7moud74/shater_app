@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -9,7 +9,7 @@ import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/rafiq_bubble.dart';
-import '../state/auth_controller.dart';
+import '../state/auth_bloc.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -65,7 +65,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
     setState(() => _loading = true);
     try {
-      await context.read<AuthController>().register(
+      await context.read<AuthBloc>().register(
         firstName: _firstName.text,
         lastName: _lastName.text,
         email: _email.text,

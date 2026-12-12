@@ -57,6 +57,9 @@ existing Shater API.
 - Session persistence in the platform keychain / keystore, with a single-flight
   refresh-token retry on `401`, and logout from the sidebar or the Settings page
   (with a confirmation step that also revokes the refresh token).
+- Session and parent-area state are managed with `flutter_bloc` (event-driven
+  blocs and immutable `Equatable` states), with GoRouter redirects driven by the
+  auth bloc stream.
 - Friendly error mapping for the backend's ProblemDetails responses.
 
 ## Requirements

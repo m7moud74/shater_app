@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_logo.dart';
-import '../../auth/state/auth_controller.dart';
-import '../../parent/state/parent_controller.dart';
+import '../../auth/state/auth_bloc.dart';
+import '../../auth/state/auth_state.dart';
+import '../../parent/state/parent_bloc.dart';
+import '../../parent/state/parent_state.dart';
 
 enum DashboardTab { overview, children, learning, subscription, settings }
 
@@ -62,35 +64,15 @@ class UserChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final email = context.watch<AuthController>().email;
-    final initials = userInitials(email);
+    return BlocBuilder<AuthBloc, AuthState>(
+      buildWhen: (previous, current) => previous.email != current.email,
+      builder: (context, auth) {
+        final email = auth.email;
+        final initials = userInitials(email);
 
-    if (compact) {
-      return CircleAvatar(
-        radius: 15,
-        backgroundColor: AppColors.white,
-        child: Text(
-          initials,
-          style: const TextStyle(
-            color: AppColors.blueDeep,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(4, 4, 14, 4),
-      decoration: BoxDecoration(
-        color: AppColors.blue,
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            radius: 14,
+        if (compact) {
+          return CircleAvatar(
+            radius: 15,
             backgroundColor: AppColors.white,
             child: Text(
               initials,
@@ -100,23 +82,48 @@ class UserChip extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
+          );
+        }
+
+        return Container(
+          padding: const EdgeInsets.fromLTRB(4, 4, 14, 4),
+          decoration: BoxDecoration(
+            color: AppColors.blue,
+            borderRadius: BorderRadius.circular(99),
           ),
-          const SizedBox(width: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 190),
-            child: Text(
-              email ?? 'Parent account',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.white,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 14,
+                backgroundColor: AppColors.white,
+                child: Text(
+                  initials,
+                  style: const TextStyle(
+                    color: AppColors.blueDeep,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 190),
+                child: Text(
+                  email ?? 'Parent account',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -144,7 +151,7 @@ Future<void> confirmLogout(BuildContext context) async {
   );
 
   if (confirmed != true || !context.mounted) return;
-  await context.read<AuthController>().logout();
+  await context.read<AuthBloc>().logout();
   if (context.mounted) context.go('/login');
 }
 
@@ -217,96 +224,110 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final parent = context.watch<ParentController>();
-    final auth = context.watch<AuthController>();
-    final email = auth.email;
-
-    return ColoredBox(
-      color: AppColors.navy,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 26),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: AppLogo(light: true, height: 32),
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (final item in _items)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: _NavTile(item: item, selected: item.tab == current),
-                  ),
-                const SizedBox(height: 12),
-                Divider(color: Colors.white.withValues(alpha: 0.12), height: 1),
-                const SizedBox(height: 12),
-                _LogoutTile(onTap: () => confirmLogout(context)),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-              ),
-              child: Row(
+    return BlocBuilder<AuthBloc, AuthState>(
+      buildWhen: (previous, current) => previous.email != current.email,
+      builder: (context, auth) {
+        final email = auth.email;
+        return BlocBuilder<ParentBloc, ParentState>(
+          builder: (context, parent) {
+            return ColoredBox(
+              color: AppColors.navy,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CircleAvatar(
-                    radius: 17,
-                    backgroundColor: AppColors.yellow,
-                    child: Text(
-                      userInitials(email),
-                      style: const TextStyle(
-                        color: AppColors.navy,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 24, 22, 26),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: AppLogo(light: true, height: 32),
                     ),
                   ),
-                  const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       children: [
-                        Text(
-                          email ?? 'Parent account',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                        for (final item in _items)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: _NavTile(
+                              item: item,
+                              selected: item.tab == current,
+                            ),
                           ),
+                        const SizedBox(height: 12),
+                        Divider(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          height: 1,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Free Plan · ${parent.children.length} '
-                          '${parent.children.length == 1 ? 'Child' : 'Children'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.55),
-                            fontSize: 10.5,
-                          ),
-                        ),
+                        const SizedBox(height: 12),
+                        _LogoutTile(onTap: () => confirmLogout(context)),
                       ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.08),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 17,
+                            backgroundColor: AppColors.yellow,
+                            child: Text(
+                              userInitials(email),
+                              style: const TextStyle(
+                                color: AppColors.navy,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  email ?? 'Parent account',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Free Plan · ${parent.children.length} '
+                                  '${parent.children.length == 1 ? 'Child' : 'Children'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.55),
+                                    fontSize: 10.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-        ],
-      ),
+            );
+          },
+        );
+      },
     );
   }
 }

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -11,7 +11,7 @@ import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/rafiq_bubble.dart';
-import '../state/auth_controller.dart';
+import '../state/auth_bloc.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -67,9 +67,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     setState(() => _loading = true);
     try {
-      await context.read<AuthController>().forgotPassword(
-        _emailController.text,
-      );
+      await context.read<AuthBloc>().forgotPassword(_emailController.text);
       if (!mounted) return;
       setState(() => _sent = true);
       _startCountdown();
@@ -85,9 +83,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (_resendSeconds > 0 || _resending) return;
     setState(() => _resending = true);
     try {
-      await context.read<AuthController>().resendPasswordReset(
-        _emailController.text,
-      );
+      await context.read<AuthBloc>().resendPasswordReset(_emailController.text);
       if (!mounted) return;
       _startCountdown();
       showSuccessSnackBar(context, 'A fresh reset email is on its way.');

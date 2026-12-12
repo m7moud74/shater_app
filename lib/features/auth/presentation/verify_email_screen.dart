@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -10,7 +10,7 @@ import '../../../core/ui/feedback.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/rafiq_bubble.dart';
-import '../state/auth_controller.dart';
+import '../state/auth_bloc.dart';
 import '../widgets/otp_input.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
@@ -35,7 +35,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   @override
   void initState() {
     super.initState();
-    _email = (widget.initialEmail ?? context.read<AuthController>().email ?? '')
+    _email = (widget.initialEmail ?? context.read<AuthBloc>().state.email ?? '')
         .trim();
   }
 
@@ -68,10 +68,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     });
 
     try {
-      await context.read<AuthController>().verifyEmail(
-        email: _email,
-        otp: _otp,
-      );
+      await context.read<AuthBloc>().verifyEmail(email: _email, otp: _otp);
       if (!mounted) return;
       context.go('/parental-consent');
     } on ApiException catch (error) {
@@ -99,7 +96,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     if (_resendSeconds > 0 || _resending) return;
     setState(() => _resending = true);
     try {
-      await context.read<AuthController>().resendVerification(_email);
+      await context.read<AuthBloc>().resendVerification(_email);
       if (!mounted) return;
       _startCountdown();
       setState(() => _rafiqMessage = 'Sent a fresh code! Check your inbox.');

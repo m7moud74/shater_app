@@ -1,13 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/reset_password_screen.dart';
 import '../features/auth/presentation/signup_screen.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
-import '../features/auth/state/auth_controller.dart';
+import '../features/auth/state/auth_bloc.dart';
 import '../features/consent/presentation/parental_consent_screen.dart';
 import '../features/dashboard/presentation/child_created_screen.dart';
 import '../features/dashboard/presentation/create_child_screen.dart';
@@ -17,15 +19,15 @@ import '../features/dashboard/presentation/dashboard_shell.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/home/presentation/info_screen.dart';
 import '../features/parent/domain/parent_models.dart';
-import '../features/parent/state/parent_controller.dart';
+import '../features/parent/state/parent_bloc.dart';
 
-GoRouter buildRouter(AuthController auth) {
+GoRouter buildRouter(AuthBloc auth, {Listenable? refreshListenable}) {
   return GoRouter(
     initialLocation: '/',
-    refreshListenable: auth,
+    refreshListenable: refreshListenable,
     redirect: (context, state) {
       final location = state.matchedLocation;
-      final loggedIn = auth.isAuthenticated;
+      final loggedIn = auth.state.isAuthenticated;
       final isProtected =
           location.startsWith('/dashboard') || location == '/parental-consent';
 
@@ -90,7 +92,7 @@ GoRouter buildRouter(AuthController auth) {
         redirect: (context, state) {
           if (state.extra is ChildProfile) return null;
           final childId = state.pathParameters['childId'];
-          final children = context.read<ParentController>().children;
+          final children = context.read<ParentBloc>().state.children;
           for (final child in children) {
             if (child.id == childId) return null;
           }
@@ -102,7 +104,7 @@ GoRouter buildRouter(AuthController auth) {
             return CreateChildScreen(initial: extra);
           }
           final childId = state.pathParameters['childId'];
-          final children = context.read<ParentController>().children;
+          final children = context.read<ParentBloc>().state.children;
           for (final child in children) {
             if (child.id == childId) {
               return CreateChildScreen(initial: child);
@@ -188,4 +190,19 @@ GoRouter buildRouter(AuthController auth) {
       showBackButton: true,
     ),
   );
+}
+
+/// Re-runs GoRouter's redirects whenever the auth bloc emits a new state.
+class GoRouterRefreshStream extends ChangeNotifier {
+  GoRouterRefreshStream(Stream<dynamic> stream) {
+    _subscription = stream.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<dynamic> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
 }

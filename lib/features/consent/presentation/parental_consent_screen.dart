@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -8,7 +8,8 @@ import '../../../core/ui/feedback.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../parent/domain/parent_models.dart';
-import '../../parent/state/parent_controller.dart';
+import '../../parent/state/parent_bloc.dart';
+import '../../parent/state/parent_state.dart';
 
 class ParentalConsentScreen extends StatefulWidget {
   const ParentalConsentScreen({super.key});
@@ -29,15 +30,15 @@ class _ParentalConsentScreenState extends State<ParentalConsentScreen> {
   }
 
   Future<void> _ensureLoaded() async {
-    final parent = context.read<ParentController>();
-    if (parent.content == null && !parent.loading) {
+    final parent = context.read<ParentBloc>();
+    if (parent.state.content == null && !parent.state.loading) {
       await parent.load();
     }
   }
 
   Future<void> _submit(ApprovalDecision decision) async {
-    final parent = context.read<ParentController>();
-    final content = parent.content;
+    final parent = context.read<ParentBloc>();
+    final content = parent.state.content;
     if (content == null) return;
 
     setState(() => _submitting = true);
@@ -64,110 +65,114 @@ class _ParentalConsentScreenState extends State<ParentalConsentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final parent = context.watch<ParentController>();
-
-    return AuthScaffold(
-      centerVertically: false,
-      side: _ConsentSidebar(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Parental Consent Required',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.navy,
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Before creating your child\'s learning profile, please review how '
-            'Shater protects their privacy and grant parental permission.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.muted,
-              fontSize: 13.5,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 26),
-          if (parent.loading && parent.content == null)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (parent.content == null)
-            _LoadError(
-              message: parent.error ?? 'The consent document is unavailable.',
-              onRetry: () => context.read<ParentController>().load(),
-            )
-          else
-            ..._buildDocument(context, parent.content!),
-          const SizedBox(height: 24),
-          _ConsentCheckbox(
-            value: _guardianConfirmed,
-            onChanged: (value) => setState(() => _guardianConfirmed = value),
-            richText: const TextSpan(
-              text:
-                  "I confirm that I am the child's parent or legal guardian "
-                  'and have the authority to create this account.',
-            ),
-          ),
-          const SizedBox(height: 12),
-          _ConsentCheckbox(
-            value: _dataConsented,
-            onChanged: (value) => setState(() => _dataConsented = value),
-            richText: TextSpan(
-              children: [
-                const TextSpan(
-                  text:
-                      "I consent to the collection and use of my child's data "
-                      'as described in the ',
+    return BlocBuilder<ParentBloc, ParentState>(
+      builder: (context, parent) {
+        return AuthScaffold(
+          centerVertically: false,
+          side: _ConsentSidebar(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Parental Consent Required',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.navy,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
                 ),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.baseline,
-                  baseline: TextBaseline.alphabetic,
-                  child: InkWell(
-                    onTap: () => context.push('/privacy-policy'),
-                    child: const Text(
-                      "Children's Privacy Policy",
-                      style: TextStyle(
-                        color: AppColors.blue,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Before creating your child\'s learning profile, please review how '
+                'Shater protects their privacy and grant parental permission.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 13.5,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 26),
+              if (parent.loading && parent.content == null)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (parent.content == null)
+                _LoadError(
+                  message:
+                      parent.error ?? 'The consent document is unavailable.',
+                  onRetry: () => context.read<ParentBloc>().load(),
+                )
+              else
+                ..._buildDocument(context, parent.content!),
+              const SizedBox(height: 24),
+              _ConsentCheckbox(
+                value: _guardianConfirmed,
+                onChanged: (value) =>
+                    setState(() => _guardianConfirmed = value),
+                richText: const TextSpan(
+                  text:
+                      "I confirm that I am the child's parent or legal guardian "
+                      'and have the authority to create this account.',
+                ),
+              ),
+              const SizedBox(height: 12),
+              _ConsentCheckbox(
+                value: _dataConsented,
+                onChanged: (value) => setState(() => _dataConsented = value),
+                richText: TextSpan(
+                  children: [
+                    const TextSpan(
+                      text:
+                          "I consent to the collection and use of my child's data "
+                          'as described in the ',
+                    ),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      child: InkWell(
+                        onTap: () => context.push('/privacy-policy'),
+                        child: const Text(
+                          "Children's Privacy Policy",
+                          style: TextStyle(
+                            color: AppColors.blue,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    const TextSpan(text: '.'),
+                  ],
                 ),
-                const TextSpan(text: '.'),
-              ],
-            ),
+              ),
+              const SizedBox(height: 22),
+              PrimaryButton(
+                label: 'Agree & Continue',
+                icon: Icons.arrow_forward_rounded,
+                loading: _submitting,
+                onPressed: (_guardianConfirmed && _dataConsented)
+                    ? () => _submit(ApprovalDecision.approved)
+                    : null,
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: _submitting
+                    ? null
+                    : () => _submit(ApprovalDecision.rejected),
+                child: const Text('I do not consent'),
+              ),
+              const SizedBox(height: 4),
+              TextButton(
+                onPressed: () => context.go('/dashboard'),
+                child: const Text('Skip for now'),
+              ),
+            ],
           ),
-          const SizedBox(height: 22),
-          PrimaryButton(
-            label: 'Agree & Continue',
-            icon: Icons.arrow_forward_rounded,
-            loading: _submitting,
-            onPressed: (_guardianConfirmed && _dataConsented)
-                ? () => _submit(ApprovalDecision.approved)
-                : null,
-          ),
-          const SizedBox(height: 6),
-          TextButton(
-            onPressed: _submitting
-                ? null
-                : () => _submit(ApprovalDecision.rejected),
-            child: const Text('I do not consent'),
-          ),
-          const SizedBox(height: 4),
-          TextButton(
-            onPressed: () => context.go('/dashboard'),
-            child: const Text('Skip for now'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

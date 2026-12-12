@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -8,13 +8,16 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/feedback.dart';
 import '../../../core/widgets/simple_page_scaffold.dart';
 import '../../parent/domain/parent_models.dart';
-import '../../parent/state/parent_controller.dart';
+import '../../parent/state/parent_bloc.dart';
 import '../widgets/child_avatar.dart';
 
 class CreateChildScreen extends StatefulWidget {
-  const CreateChildScreen({super.key, this.initial});
+  const CreateChildScreen({super.key, this.initial, this.today});
 
   final ChildProfile? initial;
+
+  /// Overrides `DateTime.now()` so widget tests and goldens are deterministic.
+  final DateTime? today;
 
   @override
   State<CreateChildScreen> createState() => _CreateChildScreenState();
@@ -35,7 +38,7 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = widget.today ?? DateTime.now();
     _nickname = TextEditingController(text: widget.initial?.nickname ?? '');
     _birthdate =
         widget.initial?.birthdate ?? DateTime(now.year - 8, now.month, now.day);
@@ -51,7 +54,7 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
   }
 
   Future<void> _pickBirthdate() async {
-    final now = DateTime.now();
+    final now = widget.today ?? DateTime.now();
     final picked = await showDatePicker(
       context: context,
       initialDate: _birthdate,
@@ -69,7 +72,7 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
     setState(() => _error = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final parent = context.read<ParentController>();
+    final parent = context.read<ParentBloc>();
     final nickname = _nickname.text.trim();
     setState(() => _submitting = true);
 

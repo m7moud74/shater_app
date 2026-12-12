@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_config.dart';
@@ -8,7 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/feedback.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../../../core/widgets/section_heading.dart';
-import '../../auth/state/auth_controller.dart';
+import '../../auth/state/auth_bloc.dart';
 
 /// Marketing home page, ported from the React client.
 class HomeScreen extends StatefulWidget {
@@ -38,7 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _startLearning() {
-    final authenticated = context.read<AuthController>().isAuthenticated;
+    final authenticated = context.read<AuthBloc>().state.isAuthenticated;
     context.go(authenticated ? '/dashboard' : '/signup');
   }
 
