@@ -8,6 +8,7 @@ class OtpInput extends StatefulWidget {
   const OtpInput({
     super.key,
     this.length = 6,
+    this.initialValue,
     required this.onChanged,
     this.onCompleted,
     this.hasError = false,
@@ -15,6 +16,7 @@ class OtpInput extends StatefulWidget {
   });
 
   final int length;
+  final String? initialValue;
   final ValueChanged<String> onChanged;
   final ValueChanged<String>? onCompleted;
   final bool hasError;
@@ -32,6 +34,13 @@ class _OtpInputState extends State<OtpInput> {
   void initState() {
     super.initState();
     _controllers = List.generate(widget.length, (_) => TextEditingController());
+    final initialDigits = (widget.initialValue ?? '').replaceAll(
+      RegExp(r'\D'),
+      '',
+    );
+    for (var i = 0; i < widget.length && i < initialDigits.length; i++) {
+      _controllers[i].text = initialDigits[i];
+    }
     _focusNodes = List.generate(widget.length, (_) => FocusNode());
     for (final node in _focusNodes) {
       node.addListener(_rebuild);

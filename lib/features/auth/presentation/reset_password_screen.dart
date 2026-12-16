@@ -10,12 +10,15 @@ import '../../../core/widgets/auth_scaffold.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/rafiq_bubble.dart';
 import '../state/auth_bloc.dart';
+import '../widgets/otp_input.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
-  const ResetPasswordScreen({super.key, this.initialEmail, this.initialToken});
+  const ResetPasswordScreen({super.key, this.initialEmail, this.initialCode});
 
   final String? initialEmail;
-  final String? initialToken;
+
+  /// Accepted for deep-link compatibility; the user can still enter/edit code.
+  final String? initialCode;
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -28,10 +31,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _emailController;
-  late final TextEditingController _tokenController;
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
 
+  late String _otp;
   bool _loading = false;
   bool _done = false;
   String? _errorMessage;
@@ -40,13 +43,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   void initState() {
     super.initState();
     _emailController = TextEditingController(text: widget.initialEmail ?? '');
-    _tokenController = TextEditingController(text: widget.initialToken ?? '');
+    final digits = (widget.initialCode ?? '').replaceAll(RegExp(r'\D'), '');
+    _otp = digits.length > 6 ? digits.substring(0, 6) : digits;
   }
 
   @override
   void dispose() {
     _emailController.dispose();
-    _tokenController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
     super.dispose();
@@ -58,19 +61,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final pattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
     if (!pattern.hasMatch(email)) return 'Enter a valid email address';
     return null;
-  }
-
-  /// Accepts either a bare token or a full reset link and returns the token.
-  static String _normalizeToken(String raw) {
-    final value = raw.trim();
-    if (!value.contains('token=')) return value;
-
-    final fromQuery = Uri.tryParse(value)?.queryParameters['token'];
-    if (fromQuery != null && fromQuery.isNotEmpty) return fromQuery.trim();
-
-    final match = RegExp(r'token=([^&\s]+)').firstMatch(value);
-    if (match == null) return value;
-    return Uri.decodeComponent(match.group(1)!).trim();
   }
 
   int get _passwordScore {
@@ -92,12 +82,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _errorMessage = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_otp.length != 6) {
+      setState(() => _errorMessage = 'Enter the 6-digit reset code.');
+      return;
+    }
 
     setState(() => _loading = true);
     try {
       await context.read<AuthBloc>().resetPassword(
         email: _emailController.text,
-        token: _normalizeToken(_tokenController.text),
+        otp: _otp,
         newPassword: _passwordController.text,
       );
       if (!mounted) return;
@@ -105,8 +99,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     } on ApiException catch (error) {
       if (!mounted) return;
       final message = switch (error.code) {
-        'Auth.InvalidPasswordResetToken' =>
-          'This reset link is invalid or has expired. Request a new one.',
+        'Auth.InvalidPasswordResetToken' ||
+        'Auth.InvalidOtp' ||
+        'Auth.InvalidResetCode' ||
+        'Auth.ExpiredOtp' =>
+          'This reset code is invalid or has expired. Request a new one.',
         'Auth.PasswordResetFailed' =>
           'Password reset failed. Use 8+ characters with uppercase, lowercase, '
               'a number and a symbol.',
@@ -122,7 +119,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     return AuthScaffold(
       side: const RafiqBubble(
-        message: 'Almost there! Choose a strong new password.',
+        message: 'Almost there! Enter your code and choose a new password.',
         imageWidth: 185,
       ),
       child: ConstrainedBox(
@@ -155,8 +152,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           ),
           const SizedBox(height: 10),
           const Text(
-            'Paste the reset link from your email — or just the token inside '
-            'it — and choose a new password.',
+            'Enter the 6-digit code we sent to your email, then choose a new password.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted, fontSize: 14, height: 1.5),
           ),
@@ -171,37 +167,25 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             autofillHints: const [AutofillHints.email],
             validator: _validateEmail,
           ),
-          const SizedBox(height: 16),
-          AppTextField(
-            label: 'Reset token or link',
-            controller: _tokenController,
-            hint: 'Paste the full link or just the token',
-            icon: Icons.key_outlined,
-            textInputAction: TextInputAction.next,
-            onChanged: (_) => setState(() {}),
-            validator: (value) {
-              if (_normalizeToken(value ?? '').isEmpty) {
-                return 'Reset token is required';
-              }
-              return null;
-            },
-          ),
-          if (_normalizeToken(_tokenController.text) !=
-              _tokenController.text.trim()) ...[
-            const SizedBox(height: 8),
-            const Row(
-              children: [
-                Icon(Icons.link_rounded, size: 15, color: AppColors.blueDeep),
-                SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Reset link detected — we will use the token inside it.',
-                    style: TextStyle(color: AppColors.blueDeep, fontSize: 11.5),
-                  ),
-                ),
-              ],
+          const SizedBox(height: 18),
+          const Text(
+            'Reset code',
+            style: TextStyle(
+              color: AppColors.navy,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
-          ],
+          ),
+          const SizedBox(height: 10),
+          OtpInput(
+            initialValue: _otp,
+            onChanged: (value) => setState(() {
+              _otp = value;
+              if (_errorMessage != null) _errorMessage = null;
+            }),
+            hasError: _errorMessage != null && _otp.length != 6,
+            enabled: !_loading,
+          ),
           const SizedBox(height: 16),
           AppPasswordField(
             label: 'New password',
@@ -252,7 +236,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           const SizedBox(height: 14),
           TextButton(
             onPressed: () => context.go('/forgot-password'),
-            child: const Text('Request a new link'),
+            child: const Text('Request a new code'),
           ),
         ],
       ),
@@ -289,8 +273,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ),
         const SizedBox(height: 10),
         Text(
-          'You can now log in to ${_emailController.text.trim()} with your new '
-          'password. For your security, all other sessions were signed out.',
+          'You can now log in to ${_emailController.text.trim()} with your new password. For your security, all other sessions were signed out.',
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: AppColors.muted,
@@ -329,7 +312,6 @@ class _PasswordStrength extends StatelessWidget {
   Widget build(BuildContext context) {
     final index = score.clamp(0, 4);
     final color = _colors[index];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

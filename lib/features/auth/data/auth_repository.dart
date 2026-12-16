@@ -94,12 +94,12 @@ class AuthRepository {
 
   Future<void> resetPassword({
     required String email,
-    required String token,
+    required String otp,
     required String newPassword,
   }) async {
     await _api.post<void>(
       '/api/auth/reset-password',
-      data: {'email': email, 'token': token, 'newPassword': newPassword},
+      data: {'email': email, 'otp': otp, 'newPassword': newPassword},
       noAuth: true,
       noRefresh: true,
     );

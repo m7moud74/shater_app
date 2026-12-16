@@ -326,7 +326,8 @@ class _ChildCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatarIndex = child.id.hashCode.abs() % ChildAvatar.count;
+    final avatarIndex =
+        child.avatarIndex ?? (child.id.hashCode.abs() % ChildAvatar.count);
     final age = _ageLabel(child.birthdate);
 
     return Material(

@@ -98,12 +98,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Future<void> resetPassword({
     required String email,
-    required String token,
+    required String otp,
     required String newPassword,
   }) {
     return _repository.resetPassword(
       email: email.trim(),
-      token: token.trim(),
+      otp: otp.trim(),
       newPassword: newPassword,
     );
   }

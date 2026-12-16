@@ -52,27 +52,40 @@ class ParentRepository {
   Future<ChildProfile> createChild({
     required String nickname,
     required DateTime birthdate,
+    int? avatarIndex,
   }) async {
     final response = await _api.post<Map<String, dynamic>>(
       '/api/parent/children',
-      data: {'nickname': nickname, 'birthdate': _dateOnly(birthdate)},
+      data: {
+        'nickname': nickname,
+        'birthdate': _dateOnly(birthdate),
+        'avatarIndex': ?avatarIndex,
+      },
     );
-    return ChildProfile.fromJson(_data(response.data));
+    final child = ChildProfile.fromJson(_data(response.data));
+    return avatarIndex == null
+        ? child
+        : child.copyWith(avatarIndex: avatarIndex);
   }
 
   Future<ChildProfile> updateChild({
     required String childId,
     String? nickname,
     DateTime? birthdate,
+    int? avatarIndex,
   }) async {
     final response = await _api.put<Map<String, dynamic>>(
       '/api/parent/children/$childId',
       data: {
         'nickname': ?nickname,
         if (birthdate != null) 'birthdate': _dateOnly(birthdate),
+        'avatarIndex': ?avatarIndex,
       },
     );
-    return ChildProfile.fromJson(_data(response.data));
+    final child = ChildProfile.fromJson(_data(response.data));
+    return avatarIndex == null
+        ? child
+        : child.copyWith(avatarIndex: avatarIndex);
   }
 
   /// Every parent endpoint answers with `{ "success": true, "data": ... }`.

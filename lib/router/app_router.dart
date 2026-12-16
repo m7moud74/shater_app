@@ -61,7 +61,10 @@ GoRouter buildRouter(AuthBloc auth, {Listenable? refreshListenable}) {
         path: '/reset-password',
         builder: (context, state) => ResetPasswordScreen(
           initialEmail: state.uri.queryParameters['email'],
-          initialToken: state.uri.queryParameters['token'],
+          initialCode:
+              state.uri.queryParameters['code'] ??
+              state.uri.queryParameters['otp'] ??
+              state.uri.queryParameters['token'],
         ),
       ),
       GoRoute(

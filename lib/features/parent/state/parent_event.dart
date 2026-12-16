@@ -29,11 +29,13 @@ class ParentChildAdded extends ParentEvent {
   const ParentChildAdded({
     required this.nickname,
     required this.birthdate,
+    this.avatarIndex,
     required this.completer,
   });
 
   final String nickname;
   final DateTime birthdate;
+  final int? avatarIndex;
   final Completer<ChildProfile> completer;
 }
 
@@ -42,12 +44,14 @@ class ParentChildUpdated extends ParentEvent {
     required this.childId,
     this.nickname,
     this.birthdate,
+    this.avatarIndex,
     required this.completer,
   });
 
   final String childId;
   final String? nickname;
   final DateTime? birthdate;
+  final int? avatarIndex;
   final Completer<ChildProfile> completer;
 }
 

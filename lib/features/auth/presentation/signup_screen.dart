@@ -154,7 +154,7 @@ class _SignupScreenState extends State<SignupScreen> {
               AppTextField(
                 label: 'Last Name',
                 controller: _lastName,
-                hint: 'e.g Diab',
+                hint: 'e.g Mostafa',
                 icon: Icons.person_outline_rounded,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.familyName],

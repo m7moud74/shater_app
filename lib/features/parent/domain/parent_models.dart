@@ -58,20 +58,44 @@ class ChildProfile {
     required this.id,
     required this.nickname,
     this.birthdate,
+    this.avatarIndex,
   });
 
   final String id;
   final String nickname;
   final DateTime? birthdate;
 
+  /// Visual avatar choice. The API does not currently persist this field, so
+  /// the app stores it locally and falls back to a deterministic value.
+  final int? avatarIndex;
+
+  ChildProfile copyWith({
+    String? id,
+    String? nickname,
+    DateTime? birthdate,
+    int? avatarIndex,
+  }) {
+    return ChildProfile(
+      id: id ?? this.id,
+      nickname: nickname ?? this.nickname,
+      birthdate: birthdate ?? this.birthdate,
+      avatarIndex: avatarIndex ?? this.avatarIndex,
+    );
+  }
+
   factory ChildProfile.fromJson(Map<String, dynamic> json) {
     final rawBirthdate = json['birthdate']?.toString();
+    final rawAvatar = json['avatarIndex'] ?? json['avatar_index'];
+    final parsedAvatar = rawAvatar is num
+        ? rawAvatar.toInt()
+        : int.tryParse(rawAvatar?.toString() ?? '');
     return ChildProfile(
       id: json['id']?.toString() ?? '',
       nickname: json['nickname']?.toString() ?? '',
       birthdate: rawBirthdate == null || rawBirthdate.isEmpty
           ? null
           : DateTime.tryParse(rawBirthdate),
+      avatarIndex: parsedAvatar,
     );
   }
 }

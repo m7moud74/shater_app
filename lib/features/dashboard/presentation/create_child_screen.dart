@@ -44,7 +44,8 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
         widget.initial?.birthdate ?? DateTime(now.year - 8, now.month, now.day);
     _avatarIndex = widget.initial == null
         ? 0
-        : widget.initial!.id.hashCode.abs() % ChildAvatar.count;
+        : (widget.initial!.avatarIndex ??
+              widget.initial!.id.hashCode.abs() % ChildAvatar.count);
   }
 
   @override
@@ -82,12 +83,17 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
           childId: widget.initial!.id,
           nickname: nickname,
           birthdate: _birthdate,
+          avatarIndex: _avatarIndex,
         );
         if (!mounted) return;
         showSuccessSnackBar(context, 'Profile updated.');
         context.go('/dashboard');
       } else {
-        await parent.addChild(nickname: nickname, birthdate: _birthdate);
+        await parent.addChild(
+          nickname: nickname,
+          birthdate: _birthdate,
+          avatarIndex: _avatarIndex,
+        );
         if (!mounted) return;
         final name = Uri.encodeComponent(nickname);
         context.go('/dashboard/children/created?name=$name');
@@ -229,7 +235,8 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Avatars are just for fun and are not shared publicly.',
+                      'Avatars are saved on this device and are not shared '
+                      'publicly.',
                       style: TextStyle(color: AppColors.faint, fontSize: 11),
                     ),
                   ],

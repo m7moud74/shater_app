@@ -86,7 +86,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       await context.read<AuthBloc>().resendPasswordReset(_emailController.text);
       if (!mounted) return;
       _startCountdown();
-      showSuccessSnackBar(context, 'A fresh reset email is on its way.');
+      showSuccessSnackBar(context, 'A fresh reset code is on its way.');
     } on ApiException catch (error) {
       if (!mounted) return;
       showErrorSnackBar(context, error.message);
@@ -133,7 +133,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 10),
           const Text(
             'Enter the email linked to your account and we will send you a '
-            'secure reset link.',
+            '6-digit reset code.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted, fontSize: 14, height: 1.5),
           ),
@@ -155,7 +155,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ],
           const SizedBox(height: 20),
           PrimaryButton(
-            label: 'Send reset link',
+            label: 'Send reset code',
             loading: _loading,
             onPressed: _submit,
           ),
@@ -200,7 +200,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         const SizedBox(height: 12),
         Text(
           'If ${_emailController.text.trim()} is registered, you will receive '
-          'password reset instructions shortly.',
+          'a 6-digit password reset code shortly.',
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: AppColors.muted,
@@ -226,7 +226,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'The link expires for your security. If it does not arrive '
+                  'The code expires for your security. If it does not arrive '
                   'within a few minutes, check your spam folder or resend it.',
                   style: TextStyle(
                     color: AppColors.slate,
@@ -240,8 +240,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         const SizedBox(height: 22),
         PrimaryButton(
-          label: 'Back to login',
-          onPressed: () => context.go('/login'),
+          label: 'Enter reset code',
+          onPressed: () {
+            final email = Uri.encodeComponent(_emailController.text.trim());
+            context.go('/reset-password?email=$email');
+          },
         ),
         const SizedBox(height: 10),
         OutlinedButton(
@@ -251,16 +254,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ? 'Resend in ${_resendSeconds}s'
                 : _resending
                 ? 'Sending...'
-                : 'Resend email',
+                : 'Resend code',
           ),
         ),
         const SizedBox(height: 8),
         TextButton(
-          onPressed: () {
-            final email = Uri.encodeComponent(_emailController.text.trim());
-            context.go('/reset-password?email=$email');
-          },
-          child: const Text('I already have a reset link'),
+          onPressed: () => context.go('/login'),
+          child: const Text('Back to login'),
         ),
         TextButton(
           onPressed: () => setState(() => _sent = false),

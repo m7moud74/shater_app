@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/storage/child_avatar_store.dart';
 import '../data/parent_repository.dart';
 import '../domain/parent_models.dart';
 import 'parent_event.dart';
@@ -10,7 +11,9 @@ import 'parent_state.dart';
 
 /// Holds the parent approval document and the child profiles.
 class ParentBloc extends Bloc<ParentEvent, ParentState> {
-  ParentBloc(this._repository) : super(const ParentState()) {
+  ParentBloc(this._repository, {ChildAvatarStore? avatarStore})
+    : _avatarStore = avatarStore ?? ChildAvatarStore(),
+      super(const ParentState()) {
     on<ParentLoadRequested>(_onLoadRequested);
     on<ParentApprovalSubmitted>(_onApprovalSubmitted);
     on<ParentChildAdded>(_onChildAdded);
@@ -19,12 +22,8 @@ class ParentBloc extends Bloc<ParentEvent, ParentState> {
   }
 
   final ParentRepository _repository;
+  final ChildAvatarStore _avatarStore;
 
-  /// Loads the approval document and the children in parallel.
-  ///
-  /// Either call may fail while the other succeeds; a missing approval
-  /// document is reported through [ParentState.error] without hiding the
-  /// children.
   Future<void> load() async {
     if (state.loading) return;
     final completer = Completer<void>();
@@ -50,12 +49,14 @@ class ParentBloc extends Bloc<ParentEvent, ParentState> {
   Future<ChildProfile> addChild({
     required String nickname,
     required DateTime birthdate,
+    int? avatarIndex,
   }) {
     final completer = Completer<ChildProfile>();
     add(
       ParentChildAdded(
         nickname: nickname,
         birthdate: birthdate,
+        avatarIndex: avatarIndex,
         completer: completer,
       ),
     );
@@ -66,6 +67,7 @@ class ParentBloc extends Bloc<ParentEvent, ParentState> {
     required String childId,
     String? nickname,
     DateTime? birthdate,
+    int? avatarIndex,
   }) {
     final completer = Completer<ChildProfile>();
     add(
@@ -73,6 +75,7 @@ class ParentBloc extends Bloc<ParentEvent, ParentState> {
         childId: childId,
         nickname: nickname,
         birthdate: birthdate,
+        avatarIndex: avatarIndex,
         completer: completer,
       ),
     );
@@ -81,6 +84,20 @@ class ParentBloc extends Bloc<ParentEvent, ParentState> {
 
   void reset() {
     if (!isClosed) add(const ParentResetRequested());
+  }
+
+  Future<List<ChildProfile>> _mergeLocalAvatars(
+    List<ChildProfile> children,
+  ) async {
+    final local = await _avatarStore.read();
+    return [
+      for (final child in children)
+        child.avatarIndex != null
+            ? child
+            : (local[child.id] == null
+                  ? child
+                  : child.copyWith(avatarIndex: local[child.id])),
+    ];
   }
 
   Future<void> _onLoadRequested(
@@ -100,14 +117,15 @@ class ParentBloc extends Bloc<ParentEvent, ParentState> {
         _repository.getChildren(),
       ]);
       final content = results[0] as ApprovalContent;
-      final children = results[1] as List<ChildProfile>;
+      final children = await _mergeLocalAvatars(
+        results[1] as List<ChildProfile>,
+      );
       _emit(
         emit,
         state.copyWith(
           content: content,
           children: children,
           loading: false,
-          // Child profiles can only exist once consent is on record.
           approved: children.isNotEmpty ? true : state.approved,
           clearError: true,
         ),
@@ -156,11 +174,17 @@ class ParentBloc extends Bloc<ParentEvent, ParentState> {
       final child = await _repository.createChild(
         nickname: event.nickname,
         birthdate: event.birthdate,
+        avatarIndex: event.avatarIndex,
       );
-      final children = [...state.children, child]..sort(_byNickname);
-      // The API only allows this call once consent is on record.
+      final resolved = event.avatarIndex == null
+          ? child
+          : child.copyWith(avatarIndex: event.avatarIndex);
+      if (resolved.avatarIndex != null && resolved.id.isNotEmpty) {
+        await _avatarStore.writeFor(resolved.id, resolved.avatarIndex!);
+      }
+      final children = [...state.children, resolved]..sort(_byNickname);
       _emit(emit, state.copyWith(children: children, approved: true));
-      event.completer.complete(child);
+      event.completer.complete(resolved);
     } catch (error, stackTrace) {
       if (!event.completer.isCompleted) {
         event.completer.completeError(error, stackTrace);
@@ -177,13 +201,27 @@ class ParentBloc extends Bloc<ParentEvent, ParentState> {
         childId: event.childId,
         nickname: event.nickname,
         birthdate: event.birthdate,
+        avatarIndex: event.avatarIndex,
       );
+      final resolved = event.avatarIndex == null
+          ? updated
+          : updated.copyWith(avatarIndex: event.avatarIndex);
+      if (resolved.avatarIndex != null && resolved.id.isNotEmpty) {
+        await _avatarStore.writeFor(resolved.id, resolved.avatarIndex!);
+      }
       final children = [
         for (final child in state.children)
-          if (child.id == event.childId) updated else child,
+          if (child.id == event.childId)
+            child.copyWith(
+              nickname: resolved.nickname,
+              birthdate: resolved.birthdate,
+              avatarIndex: resolved.avatarIndex ?? child.avatarIndex,
+            )
+          else
+            child,
       ]..sort(_byNickname);
       _emit(emit, state.copyWith(children: children));
-      event.completer.complete(updated);
+      event.completer.complete(resolved);
     } catch (error, stackTrace) {
       if (!event.completer.isCompleted) {
         event.completer.completeError(error, stackTrace);
