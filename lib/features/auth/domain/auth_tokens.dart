@@ -5,12 +5,20 @@ class AuthTokens {
     required this.refreshToken,
     required this.accessTokenExpiresAt,
     required this.refreshTokenExpiresAt,
+    this.firstName,
+    this.lastName,
   });
 
   final String accessToken;
   final String refreshToken;
   final DateTime accessTokenExpiresAt;
   final DateTime refreshTokenExpiresAt;
+  final String? firstName;
+  final String? lastName;
+
+  bool get hasParentName =>
+      (firstName?.trim().isNotEmpty ?? false) ||
+      (lastName?.trim().isNotEmpty ?? false);
 
   factory AuthTokens.fromJson(Map<String, dynamic> json) {
     DateTime parse(String key) {
@@ -26,6 +34,8 @@ class AuthTokens {
       refreshToken: json['refreshToken'] as String? ?? '',
       accessTokenExpiresAt: parse('accessTokenExpiresAt'),
       refreshTokenExpiresAt: parse('refreshTokenExpiresAt'),
+      firstName: json['firstName']?.toString(),
+      lastName: json['lastName']?.toString(),
     );
   }
 

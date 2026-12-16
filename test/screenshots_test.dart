@@ -208,6 +208,8 @@ AuthBloc _demoAuth(ApiClient api) {
         refreshToken: 'demo-refresh-token',
         accessTokenExpiresAt: DateTime(2100),
         refreshTokenExpiresAt: DateTime(2100),
+        firstName: 'Mostafa',
+        lastName: 'Diab',
       ),
       email: 'parent@example.com',
     ),

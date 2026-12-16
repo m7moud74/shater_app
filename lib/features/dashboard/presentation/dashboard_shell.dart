@@ -65,10 +65,11 @@ class UserChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
-      buildWhen: (previous, current) => previous.email != current.email,
+      buildWhen: (previous, current) =>
+          previous.email != current.email ||
+          previous.fullName != current.fullName,
       builder: (context, auth) {
-        final email = auth.email;
-        final initials = userInitials(email);
+        final initials = auth.initials;
 
         if (compact) {
           return CircleAvatar(
@@ -110,7 +111,7 @@ class UserChip extends StatelessWidget {
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 190),
                 child: Text(
-                  email ?? 'Parent account',
+                  auth.accountLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -153,29 +154,6 @@ Future<void> confirmLogout(BuildContext context) async {
   if (confirmed != true || !context.mounted) return;
   await context.read<AuthBloc>().logout();
   if (context.mounted) context.go('/login');
-}
-
-String userInitials(String? email) {
-  if (email == null || email.trim().isEmpty) return 'S';
-  final local = email.split('@').first;
-  final parts = local
-      .split(RegExp(r'[._-]'))
-      .where((part) => part.isNotEmpty)
-      .toList();
-  if (parts.isEmpty) return 'S';
-  if (parts.length == 1) {
-    final part = parts.first;
-    return part.substring(0, part.length >= 2 ? 2 : 1).toUpperCase();
-  }
-  return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-}
-
-String displayName(String? email) {
-  if (email == null || email.isEmpty) return 'Parent';
-  final local = email.split('@').first;
-  final first = local.split(RegExp(r'[._-]')).first;
-  if (first.isEmpty) return 'Parent';
-  return first[0].toUpperCase() + first.substring(1);
 }
 
 class _Sidebar extends StatelessWidget {
@@ -225,9 +203,10 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
-      buildWhen: (previous, current) => previous.email != current.email,
+      buildWhen: (previous, current) =>
+          previous.email != current.email ||
+          previous.fullName != current.fullName,
       builder: (context, auth) {
-        final email = auth.email;
         return BlocBuilder<ParentBloc, ParentState>(
           builder: (context, parent) {
             return ColoredBox(
@@ -281,7 +260,7 @@ class _Sidebar extends StatelessWidget {
                             radius: 17,
                             backgroundColor: AppColors.yellow,
                             child: Text(
-                              userInitials(email),
+                              auth.initials,
                               style: const TextStyle(
                                 color: AppColors.navy,
                                 fontSize: 11,
@@ -295,7 +274,7 @@ class _Sidebar extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  email ?? 'Parent account',
+                                  auth.accountLabel,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(

@@ -67,14 +67,16 @@ class DashboardTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
-      buildWhen: (previous, current) => previous.email != current.email,
+      buildWhen: (previous, current) =>
+          previous.email != current.email ||
+          previous.fullName != current.fullName,
       builder: (context, auth) {
-        final email = auth.email;
+        final hasIdentity = auth.email != null || auth.fullName != null;
         final heading =
             title ??
-            (email == null
-                ? 'Welcome to Shater!'
-                : 'Welcome to Shater, ${displayName(email)}!');
+            (hasIdentity
+                ? 'Welcome to Shater, ${auth.preferredName}!'
+                : 'Welcome to Shater!');
         final description =
             subtitle ??
             'Your parent account is ready. Add your first child profile to '

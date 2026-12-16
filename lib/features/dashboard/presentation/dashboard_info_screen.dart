@@ -613,9 +613,10 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
-      buildWhen: (previous, current) => previous.email != current.email,
+      buildWhen: (previous, current) =>
+          previous.email != current.email ||
+          previous.fullName != current.fullName,
       builder: (context, auth) {
-        final email = auth.email;
         return BlocBuilder<ParentBloc, ParentState>(
           builder: (context, parent) {
             final count = parent.children.length;
@@ -636,7 +637,7 @@ class SettingsScreen extends StatelessWidget {
                         radius: 24,
                         backgroundColor: AppColors.yellow,
                         child: Text(
-                          userInitials(email),
+                          auth.initials,
                           style: const TextStyle(
                             color: AppColors.navy,
                             fontSize: 14,
@@ -650,7 +651,7 @@ class SettingsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              email ?? 'Parent account',
+                              auth.accountLabel,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(

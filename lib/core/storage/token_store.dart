@@ -12,6 +12,8 @@ class TokenStore {
   static const _accessExpiryKey = 'shater.access_expires_at';
   static const _refreshExpiryKey = 'shater.refresh_expires_at';
   static const _emailKey = 'shater.email';
+  static const _firstNameKey = 'shater.first_name';
+  static const _lastNameKey = 'shater.last_name';
 
   final FlutterSecureStorage _storage;
 
@@ -33,6 +35,8 @@ class TokenStore {
       refreshToken: refresh,
       accessTokenExpiresAt: accessExpiry ?? DateTime.now(),
       refreshTokenExpiresAt: refreshExpiry ?? DateTime.now(),
+      firstName: await _storage.read(key: _firstNameKey),
+      lastName: await _storage.read(key: _lastNameKey),
     );
   }
 
@@ -50,6 +54,12 @@ class TokenStore {
     if (email != null) {
       await _storage.write(key: _emailKey, value: email);
     }
+    if (tokens.firstName != null) {
+      await _storage.write(key: _firstNameKey, value: tokens.firstName);
+    }
+    if (tokens.lastName != null) {
+      await _storage.write(key: _lastNameKey, value: tokens.lastName);
+    }
   }
 
   Future<String?> readEmail() => _storage.read(key: _emailKey);
@@ -60,5 +70,7 @@ class TokenStore {
     await _storage.delete(key: _accessExpiryKey);
     await _storage.delete(key: _refreshExpiryKey);
     await _storage.delete(key: _emailKey);
+    await _storage.delete(key: _firstNameKey);
+    await _storage.delete(key: _lastNameKey);
   }
 }

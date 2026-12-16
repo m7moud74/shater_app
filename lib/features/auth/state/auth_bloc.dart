@@ -140,6 +140,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           await _store.clear();
           _emit(emit, const AuthState.guest());
         }
+      } else if (!stored.hasParentName) {
+        // Sessions created before the API returned names fetch it quietly.
+        try {
+          final refreshed = await _repository.refresh(stored.refreshToken);
+          await _store.write(refreshed, email: email);
+          _emit(emit, AuthState.authenticated(tokens: refreshed, email: email));
+        } catch (_) {
+          // Keep the current session; the UI falls back to the email name.
+        }
       }
     } catch (_) {
       _emit(emit, const AuthState.guest());
