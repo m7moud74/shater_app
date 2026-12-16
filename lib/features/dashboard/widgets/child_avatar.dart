@@ -4,14 +4,19 @@ import '../../../core/theme/app_colors.dart';
 
 /// A friendly generated avatar used for child profiles.
 ///
-/// The Shater children API only stores a nickname and a birthdate, so avatars
-/// are picked visually in the client and derived deterministically from the
-/// child id when rendering an existing profile.
+/// The Shater children API only stores a nickname and a birthdate. Avatars are
+/// saved on the device keyed by child id, with a deterministic fallback derived
+/// from the child id when no local choice exists yet.
 class ChildAvatar extends StatelessWidget {
   const ChildAvatar({super.key, this.index = 0, this.size = 56});
 
   final int index;
   final double size;
+
+  /// Returns the saved avatar choice or a stable fallback for [childId].
+  static int resolveIndex(String childId, int? avatarIndex) {
+    return avatarIndex ?? (childId.hashCode.abs() % count);
+  }
 
   static const _palette = [
     Color(0xFFD7E94E),

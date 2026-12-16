@@ -14,7 +14,12 @@ class ChildAvatarStore {
   final FlutterSecureStorage _storage;
 
   Future<Map<String, int>> read() async {
-    final raw = await _storage.read(key: _key);
+    String? raw;
+    try {
+      raw = await _storage.read(key: _key).timeout(const Duration(seconds: 2));
+    } catch (_) {
+      return const {};
+    }
     if (raw == null || raw.isEmpty) return const {};
     try {
       final decoded = jsonDecode(raw);
@@ -38,7 +43,13 @@ class ChildAvatarStore {
   }
 
   Future<void> writeFor(String childId, int avatarIndex) async {
-    final map = {...await read(), childId: avatarIndex};
-    await _storage.write(key: _key, value: jsonEncode(map));
+    try {
+      final map = {...await read(), childId: avatarIndex};
+      await _storage
+          .write(key: _key, value: jsonEncode(map))
+          .timeout(const Duration(seconds: 2));
+    } catch (_) {
+      // Local avatar persistence is best-effort and must not block profile saves.
+    }
   }
 }

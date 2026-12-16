@@ -118,41 +118,15 @@ GoRouter buildRouter(AuthBloc auth, {Listenable? refreshListenable}) {
       ),
       GoRoute(
         path: '/dashboard/learning',
-        builder: (context, state) => const DashboardInfoScreen(
-          tab: DashboardTab.learning,
-          title: 'Learning Progress',
-          icon: Icons.insights_rounded,
-          body:
-              'Detailed progress charts, lesson history and weekly reports '
-              'will appear here as soon as the learning app is connected. Your '
-              'child profiles are already saved safely on the Shater servers.',
-        ),
+        builder: (context, state) => const LearningProgressScreen(),
       ),
       GoRoute(
         path: '/dashboard/subscription',
-        builder: (context, state) => const DashboardInfoScreen(
-          tab: DashboardTab.subscription,
-          title: 'Subscription',
-          icon: Icons.workspace_premium_outlined,
-          body:
-              'You are on the Free Plan. Every parent account can create up to '
-              'three child profiles and review the parental consent document. '
-              'Paid learning plans are not available yet.',
-        ),
+        builder: (context, state) => const SubscriptionScreen(),
       ),
       GoRoute(
         path: '/dashboard/settings',
-        builder: (context, state) => const DashboardInfoScreen(
-          tab: DashboardTab.settings,
-          title: 'Settings',
-          icon: Icons.settings_outlined,
-          showLogout: true,
-          body:
-              'Account settings are limited to the parent email and the child '
-              'profiles. Password changes are handled through the reset-password '
-              'flow, and data export or deletion is available through parent '
-              'support.',
-        ),
+        builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
         path: '/privacy-policy',

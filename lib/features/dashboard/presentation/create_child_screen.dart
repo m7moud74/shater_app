@@ -44,8 +44,10 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
         widget.initial?.birthdate ?? DateTime(now.year - 8, now.month, now.day);
     _avatarIndex = widget.initial == null
         ? 0
-        : (widget.initial!.avatarIndex ??
-              widget.initial!.id.hashCode.abs() % ChildAvatar.count);
+        : ChildAvatar.resolveIndex(
+            widget.initial!.id,
+            widget.initial!.avatarIndex,
+          );
   }
 
   @override
@@ -87,7 +89,7 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
         );
         if (!mounted) return;
         showSuccessSnackBar(context, 'Profile updated.');
-        context.go('/dashboard');
+        context.go('/dashboard/children');
       } else {
         await parent.addChild(
           nickname: nickname,
@@ -139,7 +141,7 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
   @override
   Widget build(BuildContext context) {
     return SimplePageScaffold(
-      onBack: () => context.go('/dashboard'),
+      onBack: () => context.go('/dashboard/children'),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: Column(
@@ -321,7 +323,7 @@ class _CreateChildScreenState extends State<CreateChildScreen> {
                 final cancel = OutlinedButton(
                   onPressed: _submitting
                       ? null
-                      : () => context.go('/dashboard'),
+                      : () => context.go('/dashboard/children'),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 46),
                     padding: const EdgeInsets.symmetric(horizontal: 20),

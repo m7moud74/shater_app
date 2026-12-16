@@ -13,7 +13,7 @@ class ChildCreatedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SimplePageScaffold(
-      onBack: () => context.go('/dashboard'),
+      onBack: () => context.go('/dashboard/children'),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: Container(
@@ -59,7 +59,7 @@ class ChildCreatedScreen extends StatelessWidget {
               const SizedBox(height: 10),
               const Text(
                 'Their Shater learning space is set up. You can add another '
-                'child or continue to the dashboard.',
+                'child or view all child profiles.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.muted,
@@ -88,9 +88,9 @@ class ChildCreatedScreen extends StatelessWidget {
                     ),
                   ),
                   FilledButton.icon(
-                    onPressed: () => context.go('/dashboard'),
+                    onPressed: () => context.go('/dashboard/children'),
                     icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                    label: const Text('Go to dashboard'),
+                    label: const Text('View my children'),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 42),
                       padding: const EdgeInsets.symmetric(horizontal: 18),
