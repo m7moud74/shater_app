@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
 import '../domain/auth_tokens.dart';
 
 /// Raw calls to `/api/auth/*`. Errors bubble up as `ApiException`.
@@ -92,14 +93,42 @@ class AuthRepository {
     );
   }
 
-  Future<void> resetPassword({
+  /// Exchanges the emailed 6-digit OTP for a single-use reset session token.
+  Future<String> verifyPasswordResetOtp({
     required String email,
     required String otp,
+  }) async {
+    final response = await _api.post<Map<String, dynamic>>(
+      '/api/auth/verify-password-reset-otp',
+      data: {'email': email, 'otp': otp},
+      noAuth: true,
+      noRefresh: true,
+    );
+
+    final token = response.data?['resetSessionToken']?.toString() ?? '';
+    if (token.isEmpty) {
+      throw ApiException(
+        code: 'Auth.InvalidPasswordResetSession',
+        message: 'Could not verify the reset code. Please request a new code.',
+      );
+    }
+    return token;
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String resetSessionToken,
     required String newPassword,
+    required String confirmPassword,
   }) async {
     await _api.post<void>(
       '/api/auth/reset-password',
-      data: {'email': email, 'otp': otp, 'newPassword': newPassword},
+      data: {
+        'email': email,
+        'resetSessionToken': resetSessionToken,
+        'newPassword': newPassword,
+        'confirmPassword': confirmPassword,
+      },
       noAuth: true,
       noRefresh: true,
     );

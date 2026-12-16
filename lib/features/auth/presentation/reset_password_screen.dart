@@ -39,6 +39,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool _done = false;
   String? _errorMessage;
 
+  /// Single-use token returned by `verify-password-reset-otp`.
+  ///
+  /// It is kept between attempts so a failed password policy check does not
+  /// consume the OTP and force the parent to request a new code.
+  String? _resetSessionToken;
+
   @override
   void initState() {
     super.initState();
@@ -87,32 +93,56 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       return;
     }
 
+    final bloc = context.read<AuthBloc>();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
     setState(() => _loading = true);
     try {
-      await context.read<AuthBloc>().resetPassword(
-        email: _emailController.text,
-        otp: _otp,
-        newPassword: _passwordController.text,
+      var token = _resetSessionToken;
+      if (token == null || token.isEmpty) {
+        token = await bloc.verifyPasswordResetOtp(email: email, otp: _otp);
+        _resetSessionToken = token;
+      }
+
+      await bloc.resetPassword(
+        email: email,
+        resetSessionToken: token,
+        newPassword: password,
+        confirmPassword: _confirmController.text,
       );
       if (!mounted) return;
-      setState(() => _done = true);
+      setState(() {
+        _resetSessionToken = null;
+        _done = true;
+      });
     } on ApiException catch (error) {
       if (!mounted) return;
-      final message = switch (error.code) {
-        'Auth.InvalidPasswordResetToken' ||
-        'Auth.InvalidOtp' ||
-        'Auth.InvalidResetCode' ||
-        'Auth.ExpiredOtp' =>
-          'This reset code is invalid or has expired. Request a new one.',
-        'Auth.PasswordResetFailed' =>
-          'Password reset failed. Use 8+ characters with uppercase, lowercase, '
-              'a number and a symbol.',
-        _ => error.message,
-      };
-      setState(() => _errorMessage = message);
+      if (error.code == 'Auth.InvalidPasswordResetSession') {
+        // The short-lived session expired; verify the code again on retry.
+        _resetSessionToken = null;
+      }
+      setState(() => _errorMessage = _messageForError(error));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  String _messageForError(ApiException error) {
+    return switch (error.code) {
+      'Auth.InvalidPasswordResetOtp' || 'Auth.ExpiredPasswordResetOtp' =>
+        'This reset code is invalid or has expired. Request a new one.',
+      'Auth.TooManyPasswordResetAttempts' =>
+        'Too many invalid attempts. Request a new reset code.',
+      'Auth.InvalidPasswordResetSession' =>
+        'Your reset session expired. Request a new code and try again.',
+      'Auth.PasswordResetCooldown' =>
+        'Please wait a moment before requesting another reset code.',
+      'Auth.PasswordResetFailed' =>
+        'Password reset failed. Use 8+ characters with uppercase, lowercase, '
+            'a number and a symbol.',
+      _ => error.message,
+    };
   }
 
   @override
@@ -166,6 +196,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
             validator: _validateEmail,
+            onChanged: (_) {
+              if (_resetSessionToken != null) {
+                _resetSessionToken = null;
+              }
+            },
           ),
           const SizedBox(height: 18),
           const Text(
@@ -180,6 +215,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           OtpInput(
             initialValue: _otp,
             onChanged: (value) => setState(() {
+              if (value != _otp) _resetSessionToken = null;
               _otp = value;
               if (_errorMessage != null) _errorMessage = null;
             }),

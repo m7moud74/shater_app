@@ -96,15 +96,29 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     return _repository.resendPasswordReset(email.trim());
   }
 
-  Future<void> resetPassword({
+  /// Verifies the emailed reset code and returns the single-use session token
+  /// required by [resetPassword].
+  Future<String> verifyPasswordResetOtp({
     required String email,
     required String otp,
+  }) {
+    return _repository.verifyPasswordResetOtp(
+      email: email.trim(),
+      otp: otp.trim(),
+    );
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String resetSessionToken,
     required String newPassword,
+    required String confirmPassword,
   }) {
     return _repository.resetPassword(
       email: email.trim(),
-      otp: otp.trim(),
+      resetSessionToken: resetSessionToken.trim(),
       newPassword: newPassword,
+      confirmPassword: confirmPassword,
     );
   }
 
